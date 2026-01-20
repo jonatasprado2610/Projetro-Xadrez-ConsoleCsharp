@@ -11,20 +11,29 @@ namespace xadrez_console
         {
             try
             {
-              PartidaDeXadrez partida = new PartidaDeXadrez();
+                PartidaDeXadrez partida = new PartidaDeXadrez();
 
-                while (!partida.terminda) {
+                while (!partida.terminda)
+                {
+                    Console.Clear();
                     Tela.imprimirTabuleiro(partida.tab);
 
                     Console.WriteLine();
-                Console.Write("Origem: ");
+                    Console.Write("Origem: ");            
                 Posicao origem = Tela.lerPosicaoXadrex().toPosicao();
-                Console.WriteLine("Destino: ");
-                Posicao destino = Tela.lerPosicaoXadrex().toPosicao();
 
-                partida.executarMovimento(origem, destino);
-                }
+                    bool[,] posicoesPossiveis = partida.tab.peca(origem).movimentosPossiveis();
+
+                    Console.Clear();
+                    Tela.imprimirTabuleiro(partida.tab, posicoesPossiveis);
+
                 
+                    Console.Write("Destino: ");
+                    Posicao destino = Tela.lerPosicaoXadrex().toPosicao();
+
+                    partida.executarMovimento(origem, destino);
+                }
+
             }
             catch (TabuleiroExeception e)
             {
