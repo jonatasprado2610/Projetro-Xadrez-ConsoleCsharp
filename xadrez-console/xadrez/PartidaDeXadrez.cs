@@ -139,6 +139,25 @@ namespace xadrez
                 throw new TabuleiroExeception("Você não pode se colocar em xeque");
             }
 
+            Peca p = tab.peca(destino);
+
+            // #JogadaEspecial Promocao
+            if (p is Peao)
+            {
+                if ((p.cor == Cor.Branca && destino.linha == 0) ||
+                    (p.cor == Cor.Preta && destino.linha == 7))
+                {
+                    Peca peao = tab.retirarPeca(destino);
+                    pecas.Remove(peao);
+
+                    Peca dama = new Dama(tab, peao.cor);
+                    tab.ColocarPeca(dama, destino); // 🔥 AQUI É O PONTO-CHAVE
+                    pecas.Add(dama);
+                }
+            }
+
+
+
             if (estaEmXeque(adversaria(jogadorAtual)))
             {
                 xeque = true;
@@ -157,7 +176,6 @@ namespace xadrez
                 mudaJogador();
             }
 
-            Peca p = tab.peca(destino);
 
             //JogadaEspecial En Passant
             if (p is Peao && destino.linha == origem.linha - 2 || destino.linha == origem.linha + 2)
