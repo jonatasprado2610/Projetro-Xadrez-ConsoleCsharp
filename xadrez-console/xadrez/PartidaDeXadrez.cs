@@ -6,16 +6,16 @@ namespace xadrez
     class PartidaDeXadrez
     {
         public Tabuleiro tab { get; set; }
-        private int turno;
-        private Cor jogadorAtual;
-        public bool terminda { get; private set; }  
+        public int turno { get; private set; }
+        public Cor jogadorAtual { get; private set; }
+        public bool terminda { get; private set; }
 
         public PartidaDeXadrez()
         {
             tab = new Tabuleiro(8, 8);
             turno = 1;
             jogadorAtual = Cor.Branca;
-            terminda=false;
+            terminda = false;
             colocarPecas();
         }
 
@@ -26,10 +26,46 @@ namespace xadrez
             Peca pecaCapiturada = tab.retirarPeca(destino);
             tab.ColocarPeca(p, destino);
         }
-
-        private void colocarPecas()
+        public void realizaJogada(Posicao origem, Posicao destino)
         {
+            executarMovimento(origem, destino);
+            turno++;
+            mudaJogador();
 
+        }
+        public void validarPosicaoDeOrigem(Posicao pos)
+        {
+            if (tab.peca(pos) == null){
+                throw new TabuleiroExeception("Não existe peça na posição de origem escolhida!");
+            }
+            if(jogadorAtual != tab.peca(pos).cor){
+                throw new TabuleiroExeception("A peça de origem escolhida não é sua!");
+            }
+            if (!tab.peca(pos).existeMovimentosPossiveis()){
+                throw new TabuleiroExeception("Não há movimentos possíveis para a peça escolhida!");
+            }
+        }
+
+        public void validarPosicaoDeDestino(Posicao origem, Posicao destino){
+            if (!tab.peca(origem).podeMoverPara(destino)){
+                throw new TabuleiroExeception("Posição de destino inválida!");
+            }
+        }
+
+        public void mudaJogador()
+        {
+            if (jogadorAtual == Cor.Branca)
+            {
+                jogadorAtual = Cor.Preta;
+            }
+            else
+            {
+                jogadorAtual = Cor.Branca;
+            }
+        }
+
+
+        private void colocarPecas(){
             tab.ColocarPeca(new Torre(tab, Cor.Branca), new PosicaoXadrez('c', 1).toPosicao());
             tab.ColocarPeca(new Torre(tab, Cor.Branca), new PosicaoXadrez('c', 2).toPosicao());
             tab.ColocarPeca(new Torre(tab, Cor.Branca), new PosicaoXadrez('d', 2).toPosicao());
@@ -42,8 +78,7 @@ namespace xadrez
             tab.ColocarPeca(new Torre(tab, Cor.Preta), new PosicaoXadrez('d', 7).toPosicao());
             tab.ColocarPeca(new Torre(tab, Cor.Preta), new PosicaoXadrez('e', 7).toPosicao());
             tab.ColocarPeca(new Torre(tab, Cor.Preta), new PosicaoXadrez('e', 8).toPosicao());
-            tab.ColocarPeca(new Rei(tab, Cor.Preta), new PosicaoXadrez('d', 8).toPosicao()  );
-
+            tab.ColocarPeca(new Rei(tab, Cor.Preta), new PosicaoXadrez('d', 8).toPosicao());
         }
     }
 }
