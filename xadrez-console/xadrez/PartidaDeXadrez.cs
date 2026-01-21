@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using System.Xml.XPath;
 using tabuleiro;
 
 namespace xadrez
@@ -13,6 +14,7 @@ namespace xadrez
         public bool terminda { get; private set; }
         private HashSet<Peca> pecas;
         private HashSet<Peca> capturadas;
+        public bool xeque { get; private set; }
 
         public PartidaDeXadrez()
         {
@@ -20,44 +22,81 @@ namespace xadrez
             turno = 1;
             jogadorAtual = Cor.Branca;
             terminda = false;
+            xeque = false;
             pecas = new HashSet<Peca>();
             capturadas = new HashSet<Peca>();
             colocarPecas();
         }
 
-        public void executarMovimento(Posicao origem, Posicao destino)
+        public Peca executarMovimento(Posicao origem, Posicao destino)
         {
             Peca p = tab.retirarPeca(origem);
             p.incrementarQteMovimentos();
             Peca pecaCapiturada = tab.retirarPeca(destino);
             tab.ColocarPeca(p, destino);
 
-            if(pecaCapiturada != null){
+            if (pecaCapiturada != null)
+            {
                 capturadas.Add(pecaCapiturada);
-            } 
+            }
+            return pecaCapiturada;
         }
+
+        public void desfazMovimento(Posicao origem, Posicao destino, Peca pecaCapturada)
+        {
+            Peca p = tab.retirarPeca(destino);
+            p.decrementarQteMovimentos();
+            if(pecaCapturada != null)
+            {
+                tab.ColocarPeca(pecaCapturada, destino);
+                capturadas.Remove(pecaCapturada);
+            }
+            tab.ColocarPeca(p, origem);
+        }
+
         public void realizaJogada(Posicao origem, Posicao destino)
         {
-            executarMovimento(origem, destino);
-            turno++;
+            Peca pecaCapturada = executarMovimento(origem, destino);
+
+            if (estaEmXeque(jogadorAtual))
+            {
+                desfazMovimento(origem, destino, pecaCapturada);
+                throw new TabuleiroExeception("Você não pode se colocar em xeque");
+            }
+
+            if(estaEmXeque(adversaria(jogadorAtual)))
+            {
+                xeque = true;
+            }
+            else
+            {
+                xeque=false;
+            }
+
+                turno++;
             mudaJogador();
 
         }
         public void validarPosicaoDeOrigem(Posicao pos)
         {
-            if (tab.peca(pos) == null){
+            if (tab.peca(pos) == null)
+            {
                 throw new TabuleiroExeception("Não existe peça na posição de origem escolhida!");
             }
-            if(jogadorAtual != tab.peca(pos).cor){
+            if (jogadorAtual != tab.peca(pos).cor)
+            {
                 throw new TabuleiroExeception("A peça de origem escolhida não é sua!");
             }
-            if (!tab.peca(pos).existeMovimentosPossiveis()){
+            if (!tab.peca(pos).existeMovimentosPossiveis())
+            {
                 throw new TabuleiroExeception("Não há movimentos possíveis para a peça escolhida!");
             }
         }
 
-        public void validarPosicaoDeDestino(Posicao origem, Posicao destino){
-            if (!tab.peca(origem).podeMoverPara(destino)){
+        public void validarPosicaoDeDestino(Posicao origem, Posicao destino)
+        {
+            if (!tab.peca(origem).podeMoverPara(destino))
+            {
                 throw new TabuleiroExeception("Posição de destino inválida!");
             }
         }
@@ -76,9 +115,11 @@ namespace xadrez
 
         public HashSet<Peca> pecasCapturadas(Cor cor)
         {
-            HashSet<Peca> aux = new HashSet<Peca>();   
-            foreach(Peca x in capturadas){
-                if(x.cor == cor){
+            HashSet<Peca> aux = new HashSet<Peca>();
+            foreach (Peca x in capturadas)
+            {
+                if (x.cor == cor)
+                {
                     aux.Add(x);
                 }
             }
@@ -98,6 +139,48 @@ namespace xadrez
             return aux;
         }
 
+        private Cor adversaria(Cor cor)
+        {
+            if (cor == Cor.Branca)
+            {
+                return Cor.Preta;
+            }
+            else
+            {
+                return Cor.Branca;
+            }
+        }
+
+        private Peca Rei(Cor cor)
+        {
+            foreach (Peca x in pecasEmJogo(cor))
+            {
+                if (x is Rei)
+                {
+                    return x;
+                }
+            }
+            return null;
+        }
+
+        public bool estaEmXeque(Cor cor)
+        {
+            Peca R = Rei(cor);
+            if (R == null)
+            {
+                throw new TabuleiroExeception("Não tem rei da cor " + cor + " no tabuleiro");
+            }
+
+            foreach (Peca x in pecasEmJogo(adversaria(cor)))
+            {
+                bool[,] mat = x.movimentosPossiveis();
+                if (mat[R.posicao.linha, R.posicao.coluna])
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         public void colocarNovaPeca(char coluna, int linha, Peca peca)
         {
@@ -105,7 +188,8 @@ namespace xadrez
             pecas.Add(peca);
         }
 
-        private void colocarPecas(){
+        private void colocarPecas()
+        {
             colocarNovaPeca('c', 1, new Torre(tab, Cor.Branca));
             colocarNovaPeca('c', 2, new Torre(tab, Cor.Branca));
             colocarNovaPeca('d', 2, new Torre(tab, Cor.Branca));
